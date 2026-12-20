@@ -165,3 +165,5 @@ pre.msg{white-space:pre-wrap;overflow-wrap:anywhere;max-height:50vh;overflow-y:a
 .search{max-width:360px}
 a.btn{text-decoration:none}
 details.card>summary{font-family:"Suez One",serif;font-size:21px;font-weight:400}
+ul.err{color:#B3261E;margin:4px 0;padding-inline-start:20px}
+#impText{margin-top:10px;font-size:14px}

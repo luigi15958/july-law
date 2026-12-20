@@ -1,6 +1,7 @@
 // חוק יולי · האפליקציה לצוות וללומדים (התחברות עם Google)
 import { sb, configured, ST, ROLE, DAYS, CHECKS, esc, fmt, dOnly, chip, face, daysView, parentMessage, waUrl, waPhone, shrink, toast, ask, errText } from './lib.js';
 import { SCHOOL_DOMAIN } from './config.js';
+import { parseImport, templateCsv } from './importer.js';
 
 const $ = id => document.getElementById(id);
 const app = $('app');
@@ -300,7 +301,28 @@ async function vSys() {
 <div class="row"><button class="btn pri" data-act="saveSettings">שמירה</button></div></div>`)
     + card(`<h3>משתמשים (${people.length})</h3><div class="row" style="margin-top:0"><input type="search" id="pq" class="search" placeholder="חיפוש שם או מייל" value="${esc(ui.pq)}" aria-label="חיפוש משתמשים"><button class="btn pri" data-act="editPerson" data-id="">הוספת משתמש.ת</button></div>
 <ul class="list" style="margin-top:8px;max-height:70vh;overflow-y:auto">${shown.slice(0, 300).map(p => `<li>${face(p, '', 'sm')}<span class="nm"><b>${esc(p.full_name)}${p.active ? '' : ' (לא פעיל.ה)'}</b><small>${esc(ROLE[p.role])}${p.email ? ` · <bdi dir="ltr">${esc(p.email)}</bdi>` : ''}${p.role === 'student' ? ` · כיתה ${esc(p.grade || '?')} · חונך.ת: ${esc(name(p.mentor_id) || 'אין')} · הורים: ${esc(guard.filter(g => g.student_id === p.id).map(g => name(g.parent_id)).join(', ') || 'אין')}` : ''}${p.role === 'parent' && p.phone ? ` · <bdi dir="ltr">${esc(p.phone)}</bdi>` : ''}</small></span><button class="btn" data-act="editPerson" data-id="${p.id}">עריכה</button></li>`).join('')}</ul>`)
-    + `</div>` + await logCard(students);
+    + `</div>` + importCard() + await logCard(students);
+}
+
+/* ---------- ייבוא מגיליון ---------- */
+let imp = null;   // { rows, problems, text }
+function importCard() {
+  const bad = imp ? imp.problems.filter(x => !x.warn) : [], warn = imp ? imp.problems.filter(x => x.warn) : [];
+  const cnt = r => imp.rows.filter(x => x.role === r).length;
+  const known = new Set(D.people.map(p => (p.email || '').toLowerCase()));
+  const nNew = imp ? imp.rows.filter(x => !known.has(x.email)).length : 0;
+  const list = (a, cls) => `<ul class="${cls}">${a.slice(0, 50).map(x => `<li>שורה ${x.row}: ${esc(x.msg)}</li>`).join('')}${a.length > 50 ? `<li>ועוד ${a.length - 50}…</li>` : ''}</ul>`;
+  return card(`<h3>ייבוא משתמשים מגיליון</h3>
+<p>1. מורידים את התבנית, פותחים אותה ב-Google Sheets וממלאים שורה לכל אדם: צוות (תפקיד <b>חונך.ת</b>, <b>הנהלה</b> או <b>שער</b>) ולומדים (תפקיד <b>לומד.ת</b>, עם כיתה, מייל החונך.ת ועד שני הורים עם טלפון).<br>
+2. מסמנים בגיליון את כל הטבלה כולל הכותרות (Ctrl+A), מעתיקים (Ctrl+C) ומדביקים כאן. אפשר גם לבחור קובץ CSV.<br>
+3. לוחצים "בדיקה", עוברים על התוצאה ורק אז "ייבוא". מי שכבר קיים.ת (לפי המייל) מתעדכן.ת, לא נוצר.ת פעמיים.</p>
+<div class="row"><button class="btn" data-act="impTemplate">הורדת תבנית</button><label class="btn">בחירת קובץ CSV<input type="file" id="impFile" accept=".csv,.tsv,.txt,text/csv" hidden></label></div>
+<textarea id="impText" rows="6" dir="auto" placeholder="הדביקו כאן את הטבלה מהגיליון" aria-label="טבלת משתמשים">${esc(imp?.text || '')}</textarea>
+<div class="row"><button class="btn pri" data-act="impCheck">בדיקה</button>${imp && imp.rows.length && !imp.done ? `<button class="btn go" data-act="impRun">ייבוא ${imp.rows.length} אנשים</button>` : ''}${imp ? `<button class="btn" data-act="impClear">ניקוי</button>` : ''}</div>
+${imp && !imp.done ? `<p><b>נמצאו ${imp.rows.length} שורות תקינות:</b> ${cnt('student')} לומדים, ${cnt('mentor')} חונכים, ${cnt('admin')} הנהלה, ${cnt('gate')} שער · ${nNew} חדשים, ${imp.rows.length - nNew} יתעדכנו · ${imp.rows.reduce((a, x) => a + x.parents.length, 0)} הורים</p>` : ''}
+${imp?.result ? `<p><b>הייבוא הסתיים:</b> ${imp.result.added} נוספו, ${imp.result.updated} עודכנו, ${imp.result.parents_added} הורים חדשים, ${imp.result.linked} שיוכי הורה-ילד.</p>` : ''}
+${bad.length ? `<p class="err">שורות שלא ייובאו (${bad.length}):</p>${list(bad, 'err')}` : ''}
+${warn.length ? `<p><b>לתשומת לב (${warn.length}):</b></p>${list(warn, '')}` : ''}`);
 }
 
 function personForm(p) {
@@ -374,6 +396,26 @@ const A = {
     try { S = (await q(sb.from('settings').update({ year_end: $('sYear').value, link_days: n, test_mode: $('sTest').checked, sim_now: sim }).eq('id', 1).select()))[0]; toast('ההגדרות נשמרו'); } catch (e) { toast(errText(e)); }
     await renderTop(); await route();
   },
+  impTemplate() {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([templateCsv()], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'july-law-users.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  },
+  impCheck() {
+    const text = $('impText').value;
+    if (!text.trim()) return toast('קודם להדביק את הטבלה');
+    imp = { text, ...parseImport(text, SCHOOL_DOMAIN) }; route();
+  },
+  impClear() { imp = null; route(); },
+  async impRun(b) {
+    b.disabled = true; b.textContent = 'מייבא…';
+    try {
+      const res = await rpc('import_people', { p_rows: imp.rows });
+      imp = { text: '', rows: [], done: true, result: res, problems: [...imp.problems.filter(x => !x.warn), ...res.errors, ...res.warnings.map(w => ({ ...w, warn: true }))] };
+      toast('הייבוא הסתיים');
+    } catch (e) { toast(errText(e)); b.disabled = false; }
+    await route();
+  },
   editPerson(b) {
     const p = D.people.find(x => x.id === b.dataset.id) || null;
     $('pT').textContent = p ? `עריכה: ${p.full_name}` : 'משתמש.ת חדש.ה';
@@ -413,6 +455,7 @@ app.addEventListener('change', async e => {
     return route();
   }
   if (t.id === 'logS') { ui.logSid = t.value; return route(); }
+  if (t.id === 'impFile' && t.files[0]) { const text = await t.files[0].text(); imp = { text, ...parseImport(text, SCHOOL_DOMAIN) }; return route(); }
 });
 $('testbar').addEventListener('change', async e => {
   if (e.target.id !== 'actAs') return;
