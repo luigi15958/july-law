@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>חוק יולי · אישור הורה</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="logo-mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&family=Suez+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="bar">
+    <div class="lock"><img src="logo-mark.png" alt="סמל בית הספר"><div><b>בית הספר הדמוקרטי<br>הוד השרון</b><small>מצוינות מתוך בחירה</small></div></div>
+    <div class="app"><h1>חוק יולי</h1></div>
+  </div>
+</header>
+<main id="app"><p class="loading">טוען…</p></main>
+<footer>
+  <div class="spec"><i style="background:#3B803D"></i><i style="background:#ECB743"></i><i style="background:#81B7E5"></i><i style="background:#E15E88"></i><i style="background:#7B5B4C"></i><i style="background:#C82F29"></i><i style="background:#2E7DB5"></i><i style="background:#695F93"></i><i style="background:#DF5D29"></i></div>
+  <p>חוק יולי · חינוך מתוך בחירה, אחריות וכבוד הדדי</p>
+</footer>
+<dialog id="dlg"><form id="dlgForm">
+  <h3 id="dlgT"></h3><p id="dlgX"></p>
+  <div id="dlgRW"><label class="lbl" for="dlgR" id="dlgL"></label><textarea id="dlgR" rows="3"></textarea></div>
+  <p id="dlgErr" class="err" role="alert"></p>
+  <div class="row"><button class="btn pri" id="dlgOk" type="submit">אישור</button><button class="btn" id="dlgCancel" type="button">ביטול</button></div>
+</form></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="js/parent.js"></script>
+</body>
+</html>
