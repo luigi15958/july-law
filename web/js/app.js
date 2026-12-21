@@ -257,7 +257,7 @@ async function logCard(students) {
 /* ================= gate ================= */
 async function vGate() {
   app.innerHTML = `<section class="gate card"><div class="gclock"><span id="gNow"></span><small id="gSim"></small></div>
-<label for="gq" class="vh">חיפוש לפי שם</label><input id="gq" type="search" placeholder="הקלידו שם של לומד.ת" autocomplete="off" value="${esc(ui.gq)}">
+<label for="gq" class="vh">חיפוש לפי שם</label><input id="gq" type="search" placeholder="חיפוש לפי שם" autocomplete="off" value="${esc(ui.gq)}">
 <div id="gres" class="res" aria-live="polite"><p class="loading">טוען…</p></div></section>`;
   await gateUpdate();
   gateTimer = setInterval(gateUpdate, 30000);
