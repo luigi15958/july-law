@@ -186,3 +186,46 @@ ul.err{color:#B3261E;margin:4px 0;padding-inline-start:20px}
 .testbar .quick{display:flex;gap:6px;padding-top:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
 .testbar .quick button{flex:none;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid #2E2823;background:transparent;color:#2E2823;font-weight:700;font-size:14px;cursor:pointer}
 .testbar .quick button[aria-pressed=true]{background:#2E2823;color:#ECB743}
+/* ---- כרטיס חוק יולי ---- */
+.jcard{--c:#3B803D;background:#fff;color:#2E2823;border:4px solid var(--c);border-radius:24px;padding:0 0 16px;margin:16px 0;overflow:hidden;box-shadow:0 8px 24px rgba(46,40,35,.12);font-size:18px}
+.jcard.s-warn{--c:#B86A00}.jcard.s-bad{--c:#C82F29}
+.jc-top{display:flex;gap:10px;align-items:center;padding:12px 16px;background:#FBF5EB;border-bottom:6px solid transparent;border-image:linear-gradient(90deg,#3B803D 0 11.1%,#ECB743 0 22.2%,#81B7E5 0 33.3%,#E15E88 0 44.4%,#7B5B4C 0 55.5%,#C82F29 0 66.6%,#2E7DB5 0 77.7%,#695F93 0 88.8%,#DF5D29 0) 1}
+.jc-top img{width:40px;height:40px}
+.jc-top b{display:block;font-family:'Suez One',serif;font-weight:400;color:#574036;font-size:16px}
+.jc-top span{display:block;color:#8a6516;font-weight:700;font-size:14px}
+.jc-id{display:flex;gap:16px;align-items:center;padding:16px}
+.jc-id h2{font-size:30px;margin:0;color:#2E2823}
+.jc-id p{margin:2px 0 0;font-size:18px}
+.face.jc-face{width:120px;height:120px;border-radius:22px;border:3px solid var(--c)}
+.jc-status{display:flex;align-items:center;justify-content:center;gap:12px;background:var(--c);color:#fff;font-size:26px;font-weight:800;padding:14px 12px;text-align:center}
+.jc-ic{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#fff;color:var(--c);font-size:26px;flex:none}
+.jc-today{margin:14px 16px 0;padding:12px 14px;border-radius:16px;border:2px solid;display:grid;gap:2px}
+.jc-today b{font-size:24px}.jc-today span{font-size:17px}
+.jc-today.yes{background:#E8F3E8;border-color:#3B803D;color:#1f5221}
+.jc-today.wait{background:#FFF6DD;border-color:#B07E1E;color:#5c4108}
+.jc-today.no{background:#F6F1EA;border-color:#B5A99B;color:#4a3f36}
+.jc-h{margin:16px 16px 6px;font-weight:800;color:#574036;font-size:17px}
+.jc-days{list-style:none;margin:0 16px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.jc-days li{border:2px solid #E3DBCD;border-radius:12px;padding:8px 10px;display:grid}
+.jc-days li b{font-size:16px}.jc-days li span{font-size:20px;font-weight:700}
+.jc-days li small{font-size:14px;font-weight:400;color:#6b5e52}
+.jc-days li.yes{border-color:#3B803D;background:#F2F8F2}
+.jc-days li.off span,.jc-days li:not(.yes) span{font-size:16px;font-weight:400;color:#6b5e52}
+.jc-facts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 16px 0}
+.jc-facts div{background:#FBF5EB;border-radius:12px;padding:8px 10px}
+.jc-facts dt{font-size:14px;color:#6b5e52}.jc-facts dd{margin:0;font-size:22px;font-weight:800;letter-spacing:.04em}
+.jcard .appr{margin:0 16px;font-size:16px}.jcard .appr li{color:#2E2823}
+.jc-live{display:flex;align-items:center;justify-content:center;gap:8px;margin:16px 16px 0;padding:10px;border-radius:12px;background:#2E2823;color:#fff;font-weight:700;font-size:18px}
+.jc-live .dot{width:12px;height:12px;border-radius:50%;background:#7CDB7F;animation:jcp 1s ease-in-out infinite}
+@keyframes jcp{50%{transform:scale(.5);opacity:.4}}
+.jc-note{margin:6px 16px 0;font-size:14px;color:#6b5e52;text-align:center}
+.jc-btns{margin:12px 16px 0}.jc-btns .btn{flex:1}
+details.more{margin-top:12px}
+/* מסך מלא לשומר.ת: רק הכרטיס */
+body.cardmode header.top,body.cardmode #testbar,body.cardmode footer,body.cardmode details.more,body.cardmode main>:not(#jcard){display:none!important}
+body.cardmode{background:#fff}
+body.cardmode .jcard{margin:0 auto;max-width:560px;border-radius:0;border-width:0 0 0 0;box-shadow:none;min-height:100vh;border-top:10px solid var(--c)}
+body.cardmode [data-act=cardFull]{display:none}
+@media(prefers-reduced-motion:reduce){.jc-live .dot{animation:none}}
+@media(max-width:380px){.face.jc-face{width:96px;height:96px}.jc-id h2{font-size:26px}.jc-status{font-size:22px}}
+.jc-days li.off{background:#F6F1EA;border-style:dashed}

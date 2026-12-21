@@ -9,7 +9,7 @@ let W = null;   // { me, real, email }
 let S = null;   // settings
 let D = {};     // the data of the current screen
 const ui = { tab: 'pending', logSid: '', gq: '', pq: '' };
-let gateTimer = null, gateChan = null, gateSeq = 0, saveTimer = null;
+let gateTimer = null, gateChan = null, gateSeq = 0, saveTimer = null, cardTimer = null, wakeLock = null;
 
 const card = h => `<section class="card">${h}</section>`;
 const empty = t => `<p class="empty">${t}</p>`;
@@ -39,7 +39,7 @@ async function boot() {
   if (!session) return showLogin();
   try {
     W = await rpc('link_me');
-    S = await q(sb.from('settings').select('*').single());
+    S = await q(sb.from('settings').select('*').single()); S._loadedAt = Date.now();
   } catch (e) { app.innerHTML = card(`<p class="err">${esc(errText(e))}</p>`); return; }
   await renderTop();
   if (!W.me) return showNotRegistered();
@@ -72,7 +72,7 @@ async function renderTop() {
 }
 
 async function route() {
-  stopGate();
+  stopGate(); stopCard(); document.body.classList.remove('cardmode');
   app.innerHTML = `<p class="loading">טוען…</p>`;
   const v = { student: vStudent, mentor: vMentor, admin: vAdmin, gate: vGate, sysadmin: vSys, parent: vParentLogin }[W.me.role];
   try { await v(); } catch (e) { console.error(e); app.innerHTML = card(`<p class="err">${esc(errText(e))}</p><div class="row"><button class="btn" data-act="reload">ניסיון נוסף</button></div>`); }
@@ -149,11 +149,65 @@ ${returned ? `<div class="note orange"><p><b>הבקשה חזרה אליך לתי
 <label class="tick" style="margin-top:12px"><input type="checkbox" id="f-ok" ${p.agree ? 'checked' : ''}> <span>קראתי את חוק יולי. אני יודע.ת שזו זכות שמותנית בחובות, ושאפשר להשהות או לשלול אותה.</span></label>
 <div class="row"><button class="btn pri" data-act="submit" data-pid="${p.id}">שליחה לחונך.ת</button></div>
 <p class="empty" style="font-size:14px" id="saveState">הטיוטה נשמרת אוטומטית.</p>`);
+  } else if (['active', 'suspended', 'revoked'].includes(p.status)) {
+    app.innerHTML = julyCard(me, p, url, mentor, logs)
+      + `<details class="card more"><summary>פרטים נוספים</summary><p class="lbl">מה אעשה בזמן היציאה</p><p>${esc(p.plan)}</p>${statusNote(p, logs, mentor?.full_name)}</details>` + timeline(p, logs);
+    startCard(p);
+    return;
   } else {
     main = card(`${steps(p)}${statusNote(p, logs, mentor?.full_name)}<p class="lbl">מה אעשה בזמן היציאה</p><p>${esc(p.plan)}</p><p class="lbl">ימי היציאה</p>${daysView(p.days, S)}<p class="lbl">אישורים</p>${approvals(p, logs)}`);
   }
   app.innerHTML = h + main + (p ? timeline(p, logs) : '');
 }
+
+/* ---------- כרטיס חוק יולי (להצגה לשומר.ת) ---------- */
+const simOffset = () => S.test_mode && S.sim_now ? new Date(S.sim_now).getTime() - (S._loadedAt || Date.now()) : 0;
+const nowIL = () => {
+  const t = new Date(Date.now() + simOffset());
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', weekday: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit', day: 'numeric', month: 'numeric', year: 'numeric', hourCycle: 'h23' }).formatToParts(t).map(x => [x.type, x.value]));
+  const wd = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[parts.weekday];
+  return { wd, hm: `${parts.hour}:${parts.minute}`, clock: `${parts.hour}:${parts.minute}:${parts.second}`, date: `${parts.day}.${parts.month}.${parts.year}` };
+};
+const permitCode = p => p.id.replace(/-/g, '').slice(0, 6).toUpperCase();
+function todayLine(p) {
+  const n = nowIL(), t = p.days?.[n.wd];
+  if (p.status !== 'active') return { cls: 'no', big: p.status === 'suspended' ? 'ההיתר מושהה' : 'ההיתר נשלל', small: 'אסור לצאת לפי חוק יולי' };
+  if (!(S.exit_days || []).includes(n.wd)) return { cls: 'no', big: `היום יום ${DAYS[n.wd]}`, small: n.wd === 2 ? 'ביום שלישי אין חוק יולי' : 'אין יציאה לפי חוק יולי היום' };
+  if (!t) return { cls: 'no', big: `היום יום ${DAYS[n.wd]}`, small: 'לא נבחרה יציאה ביום הזה' };
+  const lbl = (S.exit_labels || [])[(S.exit_times || []).indexOf(t)] || '';
+  return n.hm >= t ? { cls: 'yes', big: 'מותר לצאת עכשיו', small: `היום יום ${DAYS[n.wd]} · מ-${t} (${lbl})` }
+                   : { cls: 'wait', big: `היום אפשר לצאת מ-${t}`, small: `יום ${DAYS[n.wd]} · ${lbl} · עוד לא הגיעה השעה` };
+}
+function julyCard(me, p, url, mentor, logs) {
+  const st = { active: ['ok', '✓', 'היתר חוק יולי פעיל'], suspended: ['warn', '!', 'ההיתר מושהה'], revoked: ['bad', '✕', 'ההיתר נשלל'] }[p.status];
+  const td = todayLine(p);
+  return `<section class="jcard s-${st[0]}" id="jcard" aria-labelledby="jcName">
+<div class="jc-top"><img src="logo-mark.png" alt=""><div><b>בית הספר הדמוקרטי הוד השרון</b><span>כרטיס חוק יולי · תשפ״ז</span></div></div>
+<div class="jc-id">${face(me, url, 'jc-face')}<div><h2 id="jcName">${esc(me.full_name)}</h2><p>כיתה ${esc(me.grade || '')}</p>${mentor ? `<p>חונך.ת: ${esc(mentor.full_name)}</p>` : ''}</div></div>
+<div class="jc-status" role="status"><span class="jc-ic" aria-hidden="true">${st[1]}</span><span>${st[2]}</span></div>
+<div class="jc-today ${td.cls}" id="jcToday"><b>${esc(td.big)}</b><span>${esc(td.small)}</span></div>
+<p class="jc-h">ימי היציאה</p>
+<ul class="jc-days">${[0, 1, 2, 3, 4].map(d => { if (!(S.exit_days || []).includes(d)) return `<li class="off"><b>${DAYS[d]}</b><span>אין חוק יולי</span></li>`; const t = p.days?.[d]; const l = (S.exit_labels || [])[(S.exit_times || []).indexOf(t)] || ''; return `<li class="${t ? 'yes' : ''}"><b>${DAYS[d]}</b><span>${t ? `<bdi dir="ltr">${esc(t)}</bdi> <small>${esc(l)}</small>` : 'בלי יציאה'}</span></li>`; }).join('')}</ul>
+<dl class="jc-facts"><div><dt>בתוקף עד</dt><dd>${dOnly(p.expires)}</dd></div><div><dt>מספר היתר</dt><dd><bdi dir="ltr">${permitCode(p)}</bdi></dd></div></dl>
+<p class="jc-h">אישורים</p>${approvals(p, logs)}
+<div class="jc-live"><span class="dot" aria-hidden="true"></span><span>כרטיס חי · <bdi dir="ltr" id="jcClock">${nowIL().clock}</bdi> · ${nowIL().date}</span></div>
+<p class="jc-note">השעון זז כל שנייה: כך רואים שזה לא צילום מסך. הסטטוס נבדק מחדש כל דקה.</p>
+<div class="row jc-btns"><button class="btn pri" data-act="cardFull">הצגה לשומר.ת במסך מלא</button><button class="btn" data-act="cardExit" hidden>סגירת מסך מלא</button></div>
+</section>`;
+}
+function startCard(p) {
+  let n = 0;
+  cardTimer = setInterval(async () => {
+    const c = $('jcClock'); if (!c) return stopCard();
+    const t = nowIL(); c.textContent = t.clock;
+    const td = todayLine(p), el = $('jcToday');
+    el.className = 'jc-today ' + td.cls; el.innerHTML = `<b>${esc(td.big)}</b><span>${esc(td.small)}</span>`;
+    if (++n % 60 === 0) {   // בדיקת סטטוס מחדש
+      try { const r = (await q(sb.from('permits').select('status').eq('id', p.id)))[0]; if (r && r.status !== p.status) { const full = document.body.classList.contains('cardmode'); await route(); if (full) A.cardFull(); } } catch (e) { /* אין רשת: ממשיכים להציג */ }
+    }
+  }, 1000);
+}
+function stopCard() { if (cardTimer) clearInterval(cardTimer); cardTimer = null; }
 async function saveDraft(patch) {
   const st = $('saveState'); if (st) st.textContent = 'שומר…';
   try {
@@ -406,6 +460,18 @@ const A = {
       location.href = new URL('parent.html', location.href).href + '#' + r.token;
     } catch (e) { toast(errText(e)); }
   },
+  async cardFull() {
+    document.body.classList.add('cardmode'); window.scrollTo(0, 0);
+    document.querySelector('[data-act=cardExit]')?.removeAttribute('hidden');
+    try { await document.documentElement.requestFullscreen?.(); } catch (e) { }
+    try { wakeLock = await navigator.wakeLock?.request('screen'); } catch (e) { }
+  },
+  cardExit() {
+    document.body.classList.remove('cardmode');
+    document.querySelector('[data-act=cardExit]')?.setAttribute('hidden', '');
+    if (document.fullscreenElement) document.exitFullscreen?.();
+    wakeLock?.release?.(); wakeLock = null;
+  },
   async backToMe() { try { await rpc('set_acting_as', { p_person: null }); } catch (e) { toast(errText(e)); } ui.tab = 'pending'; boot(); },
   async newReq() { try { await rpc('create_permit'); } catch (e) { toast(errText(e)); } await route(); },
   async submit(b) {
@@ -427,7 +493,7 @@ const A = {
     if (!$('sYear').value) return toast('צריך תאריך סוף שנה');
     if (!(n >= 1 && n <= 60)) return toast('תוקף קישור: בין 1 ל-60 ימים');
     const sim = $('sSim').value ? new Date($('sSim').value).toISOString() : null;
-    try { S = (await q(sb.from('settings').update({ year_end: $('sYear').value, link_days: n, test_mode: $('sTest').checked, sim_now: sim }).eq('id', 1).select()))[0]; toast('ההגדרות נשמרו'); } catch (e) { toast(errText(e)); }
+    try { S = (await q(sb.from('settings').update({ year_end: $('sYear').value, link_days: n, test_mode: $('sTest').checked, sim_now: sim }).eq('id', 1).select()))[0]; S._loadedAt = Date.now(); toast('ההגדרות נשמרו'); } catch (e) { toast(errText(e)); }
     await renderTop(); await route();
   },
   impTemplate() {
