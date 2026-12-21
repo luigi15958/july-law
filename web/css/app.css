@@ -229,3 +229,8 @@ body.cardmode [data-act=cardFull]{display:none}
 @media(prefers-reduced-motion:reduce){.jc-live .dot{animation:none}}
 @media(max-width:380px){.face.jc-face{width:96px;height:96px}.jc-id h2{font-size:26px}.jc-status{font-size:22px}}
 .jc-days li.off{background:#F6F1EA;border-style:dashed}
+.jc-facts{grid-template-columns:1fr}
+.jc-bc{margin:12px 16px 0;padding:14px 12px 8px;background:#fff;border:2px solid #E3DBCD;border-radius:14px;text-align:center}
+.jc-bc .bc{display:block;width:100%;height:96px}
+.jc-bc span{display:block;margin-top:6px;font:700 22px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.18em;color:#000}
+body.cardmode .jc-bc .bc{height:120px}

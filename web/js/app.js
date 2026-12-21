@@ -2,6 +2,7 @@
 import { sb, configured, ST, ROLE, DAYS, CHECKS, esc, fmt, dOnly, chip, face, daysView, parentMessage, waUrl, waPhone, shrink, toast, ask, errText } from './lib.js';
 import { SCHOOL_DOMAIN } from './config.js';
 import { parseImport, templateCsv } from './importer.js';
+import { barcodeSvg, permitNumber } from './barcode.js';
 
 const $ = id => document.getElementById(id);
 const app = $('app');
@@ -168,7 +169,6 @@ const nowIL = () => {
   const wd = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[parts.weekday];
   return { wd, hm: `${parts.hour}:${parts.minute}`, clock: `${parts.hour}:${parts.minute}:${parts.second}`, date: `${parts.day}.${parts.month}.${parts.year}` };
 };
-const permitCode = p => p.id.replace(/-/g, '').slice(0, 6).toUpperCase();
 function todayLine(p) {
   const n = nowIL(), t = p.days?.[n.wd];
   if (p.status !== 'active') return { cls: 'no', big: p.status === 'suspended' ? 'ההיתר מושהה' : 'ההיתר נשלל', small: 'אסור לצאת לפי חוק יולי' };
@@ -188,7 +188,8 @@ function julyCard(me, p, url, mentor, logs) {
 <div class="jc-today ${td.cls}" id="jcToday"><b>${esc(td.big)}</b><span>${esc(td.small)}</span></div>
 <p class="jc-h">ימי היציאה</p>
 <ul class="jc-days">${[0, 1, 2, 3, 4].map(d => { if (!(S.exit_days || []).includes(d)) return `<li class="off"><b>${DAYS[d]}</b><span>אין חוק יולי</span></li>`; const t = p.days?.[d]; const l = (S.exit_labels || [])[(S.exit_times || []).indexOf(t)] || ''; return `<li class="${t ? 'yes' : ''}"><b>${DAYS[d]}</b><span>${t ? `<bdi dir="ltr">${esc(t)}</bdi> <small>${esc(l)}</small>` : 'בלי יציאה'}</span></li>`; }).join('')}</ul>
-<dl class="jc-facts"><div><dt>בתוקף עד</dt><dd>${dOnly(p.expires)}</dd></div><div><dt>מספר היתר</dt><dd><bdi dir="ltr">${permitCode(p)}</bdi></dd></div></dl>
+<dl class="jc-facts"><div><dt>בתוקף עד</dt><dd>${dOnly(p.expires)}</dd></div></dl>
+<div class="jc-bc">${barcodeSvg(permitNumber(p.id), { label: 'ברקוד היתר ' + permitNumber(p.id) })}<span dir="ltr">${permitNumber(p.id).replace(/(\d{5})(\d{5})/, '$1 $2')}</span></div>
 <p class="jc-h">אישורים</p>${approvals(p, logs)}
 <div class="jc-live"><span class="dot" aria-hidden="true"></span><span>כרטיס חי · <bdi dir="ltr" id="jcClock">${nowIL().clock}</bdi> · ${nowIL().date}</span></div>
 <p class="jc-note">השעון זז כל שנייה: כך רואים שזה לא צילום מסך. הסטטוס נבדק מחדש כל דקה.</p>
