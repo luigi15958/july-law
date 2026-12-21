@@ -60,11 +60,11 @@ async function renderTop() {
   const m = W.me, r = W.real;
   $('userbox').innerHTML = m ? `<span><b>${esc(m.full_name)}</b> · ${esc(ROLE[m.role])}</span><button class="linkbtn" data-act="logout">יציאה</button>` : `<button class="linkbtn" data-act="logout">יציאה</button>`;
   const tb = $('testbar');
-  if (r?.role === 'sysadmin' && S.test_mode) {
+  if (r?.role === 'sysadmin') {
     let list = [];
     try { list = await rpc('test_people'); } catch (e) { list = []; }
     const groups = Object.keys(ROLE).filter(k => k !== 'system').map(k => [k, list.filter(p => p.role === k)]).filter(([, l]) => l.length);
-    tb.innerHTML = `<div><span>מצב בדיקה · פועל.ת בתור</span><select id="actAs" aria-label="פועל.ת בתור"><option value="">עצמי (${esc(r.full_name)})</option>${groups.map(([k, l]) => `<optgroup label="${esc(ROLE[k])}">${l.map(p => `<option value="${p.id}" ${m && p.id === m.id && m.id !== r.id ? 'selected' : ''}>${esc(p.full_name)}</option>`).join('')}</optgroup>`).join('')}</select>${S.sim_now ? `<span>· שעון בדיקה: ${fmt(S.sim_now)}</span>` : ''}</div>`;
+    tb.innerHTML = `<div><span>כניסה בתור</span><select id="actAs" aria-label="כניסה בתור"><option value="">עצמי (${esc(r.full_name)})</option>${groups.map(([k, l]) => `<optgroup label="${esc(ROLE[k])}">${l.map(p => `<option value="${p.id}" ${m && p.id === m.id && m.id !== r.id ? 'selected' : ''}>${esc(p.full_name)}</option>`).join('')}</optgroup>`).join('')}</select>${m && m.id !== r.id ? `<button class="linkbtn" data-act="backToMe">חזרה אליי</button>` : ''}${S.test_mode && S.sim_now ? `<span>· שעון בדיקה: ${fmt(S.sim_now)}</span>` : ''}</div>`;
     tb.hidden = false;
   } else tb.hidden = true;
 }
@@ -296,7 +296,7 @@ async function vSys() {
     + card(`<h3>הגדרות</h3><div class="form">
 <label class="lbl" for="sYear">סוף שנת הלימודים (כל האישורים פגים בסוף היום הזה)</label><input type="date" id="sYear" value="${esc(S.year_end)}">
 <label class="lbl" for="sLink">תוקף קישור להורה (ימים)</label><input type="text" inputmode="numeric" id="sLink" value="${esc(S.link_days)}">
-<label class="tick" style="margin-top:10px"><input type="checkbox" id="sTest" ${S.test_mode ? 'checked' : ''}> <span>מצב בדיקה: אפשר לפעול בתור מישהו אחר ולהשתמש בשעון בדיקה</span></label>
+<label class="tick" style="margin-top:10px"><input type="checkbox" id="sTest" ${S.test_mode ? 'checked' : ''}> <span>שעון בדיקה פעיל (לבדיקות בלבד: המערכת תתנהג כאילו עכשיו השעה שבשדה למטה)</span></label>
 <label class="lbl" for="sSim">שעון בדיקה (ריק = השעה האמיתית)</label><input type="datetime-local" id="sSim" value="${esc(simLocal)}">
 <div class="row"><button class="btn pri" data-act="saveSettings">שמירה</button></div></div>`)
     + card(`<h3>משתמשים (${people.length})</h3><div class="row" style="margin-top:0"><input type="search" id="pq" class="search" placeholder="חיפוש שם או מייל" value="${esc(ui.pq)}" aria-label="חיפוש משתמשים"><button class="btn pri" data-act="editPerson" data-id="">הוספת משתמש.ת</button></div>
@@ -373,6 +373,7 @@ const A = {
   login() { sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: Object.assign({ prompt: 'select_account' }, SCHOOL_DOMAIN ? { hd: SCHOOL_DOMAIN } : {}) } }); },
   async logout() { await sb.auth.signOut(); W = null; boot(); },
   reload() { route(); },
+  async backToMe() { try { await rpc('set_acting_as', { p_person: null }); } catch (e) { toast(errText(e)); } ui.tab = 'pending'; boot(); },
   async newReq() { try { await rpc('create_permit'); } catch (e) { toast(errText(e)); } await route(); },
   async submit(b) {
     clearTimeout(saveTimer);

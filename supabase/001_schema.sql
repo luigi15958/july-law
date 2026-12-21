@@ -16,7 +16,7 @@ create table settings(
   exit_times text[] not null default '{12:40,13:20}',
   exit_labels text[] not null default '{בסוף שעה 5,בסוף שעה 6}',
   link_days int not null default 7,                      -- תוקף קישור להורה
-  test_mode boolean not null default true,               -- מאפשר למנהל.ת מערכת "לפעול בתור" ושעון בדיקה
+  test_mode boolean not null default true,               -- מפעיל את שעון הבדיקה
   sim_now timestamptz,                                    -- שעון בדיקה (רק כש-test_mode)
   school_name text not null default 'בית הספר הדמוקרטי הוד השרון'
 );
@@ -120,7 +120,6 @@ $$;
 create function me() returns uuid language sql stable security definer set search_path = public as $$
   select coalesce(
     (select a.person_id from acting_as a
-       join settings s on s.id = 1 and s.test_mode
        join people r on r.user_id = a.user_id and r.role = 'sysadmin' and r.active
       where a.user_id = auth.uid()),
     real_person())
@@ -429,7 +428,6 @@ begin
   if p_person is null then
     delete from acting_as where user_id = auth.uid();
   else
-    if not (select test_mode from settings where id = 1) then raise exception 'מצב בדיקה כבוי'; end if;
     insert into acting_as(user_id, person_id) values (auth.uid(), p_person)
       on conflict (user_id) do update set person_id = excluded.person_id;
   end if;
@@ -449,7 +447,6 @@ language sql stable security definer set search_path = public as $$
   select p.id, p.full_name, p.role from people p
    where p.active
      and exists(select 1 from people r where r.user_id = auth.uid() and r.role = 'sysadmin' and r.active)
-     and (select test_mode from settings where settings.id = 1)
    order by p.role, p.full_name
 $$;
 
