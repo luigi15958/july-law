@@ -245,3 +245,4 @@ body.cardmode .jc-bc .bc{height:120px}
 .gc h3 small{font-size:.6em;color:rgba(255,255,255,.85)}
 .gc .gexit{margin-top:10px;min-height:58px;font-size:21px;padding:0 26px;background:#fff;color:#1f5221;border-color:#fff}
 .exits li{gap:12px}.exits .tm{font-weight:800;font-size:18px;min-width:3.2em}
+[aria-busy=true]{opacity:.6;cursor:progress}

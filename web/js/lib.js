@@ -101,4 +101,17 @@ export function ask({ title, text, label, ok, danger, need }) {
     dlg.showModal(); if (label) $('dlgR').focus();
   });
 }
-export const errText = e => (e && (e.message || e.error_description)) || 'משהו השתבש. נסו שוב.';
+// הודעות שגיאה טכניות -> עברית ברורה
+export function errText(e) {
+  const m = String((e && (e.message || e.error_description || e.msg)) || '');
+  if (!m) return 'משהו השתבש. נסו שוב.';
+  if (/failed to fetch|networkerror|load failed|network request failed/i.test(m)) return 'אין חיבור לאינטרנט, או שהשרת לא זמין. בדקו את החיבור ונסו שוב.';
+  if (/jwt expired|invalid jwt|refresh token|not authenticated|401/i.test(m)) return 'פג תוקף הכניסה. צריך לצאת ולהיכנס שוב.';
+  if (/permits_one_open|duplicate key/i.test(m)) return 'הפעולה כבר בוצעה. מרעננים את המסך.';
+  if (/permits_plan_len|audit_reason_len|too long/i.test(m)) return 'הטקסט ארוך מדי. אפשר עד 1000 תווים.';
+  if (/permission denied|row-level security|violates row-level/i.test(m)) return 'אין לך הרשאה לפעולה הזו.';
+  if (/rate limit|too many requests|429/i.test(m)) return 'יותר מדי פעולות בבת אחת. מחכים רגע ומנסים שוב.';
+  if (/payload too large|exceeded the maximum|413/i.test(m)) return 'הקובץ גדול מדי.';
+  if (/^[\x00-\x7F]*$/.test(m)) return 'משהו השתבש. נסו שוב. (' + m.slice(0, 80) + ')';
+  return m;
+}

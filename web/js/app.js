@@ -141,7 +141,7 @@ async function vStudent() {
     main = card(`${steps(p)}<h3>הבקשה שלי</h3>
 ${returned ? `<div class="note orange"><p><b>הבקשה חזרה אליך לתיקון</b> (${esc(back.actor_name)}):</p><p>${esc(back.reason)}</p></div>` : ''}
 <label class="lbl" for="f-plan">מה אעשה בזמן היציאה?</label>
-<textarea id="f-plan" rows="3" placeholder="לדוגמה: אימון, חוג, התנדבות או לימוד עצמאי">${esc(p.plan)}</textarea>
+<textarea id="f-plan" rows="3" maxlength="1000" placeholder="לדוגמה: אימון, חוג, התנדבות או לימוד עצמאי">${esc(p.plan)}</textarea>
 <p class="lbl">באילו ימים ובאיזו שעה אצא?</p>
 <div class="pick">${(S.exit_days || []).map(d => `<fieldset><legend>יום ${DAYS[d]}</legend><div class="seg">${opts.map(([v, l]) => `<label><input type="radio" name="d-${d}" value="${esc(v)}" data-day="${d}" ${(p.days?.[d] || '') === v ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></fieldset>`).join('')}</div>
 <p class="empty" style="font-size:14px">ביום שלישי אין חוק יולי, וביום שישי אין לימודים.</p>
@@ -222,8 +222,10 @@ async function saveDraft(patch) {
 async function uploadPhoto(file) {
   toast('מעלה תמונה…');
   try {
-    const blob = await shrink(file);
-    const path = `${W.me.id}/${crypto.randomUUID()}.jpg`;
+    let blob;
+    try { blob = await shrink(file); } catch (e) { return toast('לא הצלחנו לקרוא את התמונה. אפשר לצלם במצלמה או לבחור תמונה אחרת.'); }
+    const rnd = crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
+    const path = `${W.me.id}/${rnd}.jpg`;
     const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg', upsert: false });
     if (error) throw error;
     await saveDraft({ photo_path: path });
@@ -568,10 +570,14 @@ const A = {
 };
 
 /* ================= events ================= */
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]');
-  if (!b || b.disabled) return;
-  A[b.dataset.act]?.(b);
+  if (!b || b.disabled || b.dataset.busy) return;
+  const r = A[b.dataset.act]?.(b);
+  if (r && typeof r.then === 'function') {   // לחיצה כפולה: הכפתור נעול עד שהפעולה מסתיימת
+    b.dataset.busy = '1'; b.setAttribute('aria-busy', 'true');
+    try { await r; } finally { delete b.dataset.busy; b.removeAttribute('aria-busy'); }
+  }
 });
 app.addEventListener('input', e => {
   const t = e.target;
