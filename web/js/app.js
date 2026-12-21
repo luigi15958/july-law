@@ -3,6 +3,7 @@ import { sb, configured, ST, ROLE, DAYS, CHECKS, esc, fmt, dOnly, chip, face, da
 import { SCHOOL_DOMAIN } from './config.js';
 import { parseImport, templateCsv } from './importer.js';
 import { barcodeSvg, permitNumber } from './barcode.js';
+import { scanCode, signal } from './scanner.js';
 
 const $ = id => document.getElementById(id);
 const app = $('app');
@@ -314,8 +315,10 @@ async function logCard(students) {
 /* ================= gate ================= */
 async function vGate() {
   app.innerHTML = `<section class="gate card"><div class="gclock"><span id="gNow"></span><small id="gSim"></small></div>
-<label for="gq" class="vh">חיפוש לפי שם</label><input id="gq" type="search" placeholder="חיפוש לפי שם" autocomplete="off" value="${esc(ui.gq)}">
-<div id="gres" class="res" aria-live="polite"><p class="loading">טוען…</p></div></section>`;
+<button class="btn pri scanbtn" data-act="gscan"><svg aria-hidden="true" width="34" height="24" viewBox="0 0 34 24" fill="currentColor"><rect x="0" width="3" height="24"/><rect x="5" width="1.5" height="24"/><rect x="8.5" width="4" height="24"/><rect x="14.5" width="1.5" height="24"/><rect x="18" width="3" height="24"/><rect x="23" width="1.5" height="24"/><rect x="26.5" width="4" height="24"/><rect x="32" width="2" height="24"/></svg> סריקת ברקוד</button>
+<label for="gq" class="vh">חיפוש לפי שם או מספר היתר</label><input id="gq" type="search" placeholder="חיפוש לפי שם או מספר היתר" autocomplete="off" enterkeyhint="search" value="${esc(ui.gq)}">
+<div id="gres" class="res" aria-live="polite"><p class="loading">טוען…</p></div></section>
+<section class="card"><h3 id="gExT">יצאו היום</h3><div id="gEx"></div></section>`;
   await gateUpdate();
   gateTimer = setInterval(gateUpdate, 30000);
   gateChan = sb.channel('gate-pulse').on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'pulse' }, () => gateUpdate()).subscribe();
@@ -323,20 +326,34 @@ async function vGate() {
 function stopGate() { if (gateTimer) clearInterval(gateTimer); gateTimer = null; if (gateChan) sb.removeChannel(gateChan); gateChan = null; }
 async function gateUpdate() {
   if (!$('gres')) return;
-  const seq = ++gateSeq, qq = ui.gq.trim();
-  let rows;
-  try { rows = await rpc('gate_now', { p_q: qq || null }); } catch (e) { if ($('gres')) $('gres').innerHTML = `<p class="err">${esc(errText(e))}</p>`; return; }
+  const seq = ++gateSeq, qq = ui.gq.trim(), code = qq.replace(/[\s-]/g, '');
+  const isCode = /^\d{10}$/.test(code);
+  let rows, exits = [];
+  try {
+    rows = isCode ? await rpc('gate_scan', { p_code: code }) : qq ? await rpc('gate_find', { p_q: qq }) : await rpc('gate_now', { p_q: null });
+    exits = await rpc('gate_exits_today').catch(() => []);
+  } catch (e) { if ($('gres')) $('gres').innerHTML = `<p class="err">${esc(errText(e))}</p>`; return; }
   const urls = await signedUrls(rows.map(r => r.photo_path));
   if (seq !== gateSeq || !$('gres')) return;
   const t = S.test_mode && S.sim_now ? new Date(S.sim_now) : new Date();
   $('gNow').textContent = t.toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem', weekday: 'long', hour: '2-digit', minute: '2-digit' });
   $('gSim').textContent = S.test_mode && S.sim_now ? 'שעון בדיקה' : '';
   const f = r => face({ id: r.student_id, full_name: r.full_name }, urls[r.photo_path]);
-  if (qq) {
-    $('gres').innerHTML = rows.map(r => `<div class="gc ${r.ok ? 'ok' : 'no'}">${f(r)}<div><div class="verdict">${r.ok ? 'רשאי.ת לצאת' : 'לא רשאי.ת לצאת'}</div><h3>${esc(r.full_name)}</h3><p>${esc(r.why)}</p></div></div>`).join('') || `<p class="empty" style="font-size:20px">לא נמצא.ה לומד.ת בשם הזה.</p>`;
+  const hhmm = iso => new Date(iso).toLocaleTimeString('he-IL', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit' });
+  const big = r => `<div class="gc ${r.ok ? 'ok' : 'no'}">${f(r)}<div><div class="verdict">${r.ok ? '✓ רשאי.ת לצאת' : '✕ לא רשאי.ת לצאת'}</div><h3>${esc(r.full_name)}${r.grade ? ` <small>${esc(r.grade)}</small>` : ''}</h3><p>${esc(r.why)}</p>
+${r.exited_at ? `<p class="gx">כבר נרשמה יציאה היום ב-<bdi dir="ltr">${hhmm(r.exited_at)}</bdi></p>` : ''}
+${r.ok && r.permit_id ? `<button class="btn go gexit" data-act="gexit" data-pid="${r.permit_id}" data-how="${isCode ? 'scan' : 'search'}">${r.exited_at ? 'רישום יציאה נוספת' : 'רישום יציאה'}</button>` : ''}</div></div>`;
+  if (isCode) {
+    $('gres').innerHTML = (rows.length ? big(rows[0]) : `<div class="gc no"><div><div class="verdict">✕ ברקוד לא מוכר</div><p>אין היתר עם המספר <bdi dir="ltr">${esc(code)}</bdi>. אפשר לחפש לפי שם.</p></div></div>`) + `<div class="row"><button class="btn" data-act="gclear">ניקוי וסריקה הבאה</button></div>`;
+    if (ui.beep) { signal(!!rows[0]?.ok); ui.beep = false; }
+    if (document.activeElement === $('gq')) $('gq').select();   // סורק חיצוני: הסריקה הבאה מחליפה את המספר
+  } else if (qq) {
+    $('gres').innerHTML = rows.map(big).join('') || `<p class="empty" style="font-size:20px">לא נמצא.ה לומד.ת בשם הזה.</p>`;
   } else {
     $('gres').innerHTML = `<h2 style="margin:6px 0 0">רשאים לצאת עכשיו (${rows.length})</h2>` + (rows.length ? `<div class="mini">${rows.map(r => `<button data-act="gpick" data-name="${esc(r.full_name)}">${f(r)}<b>${esc(r.full_name)}</b><small>${esc(r.why)}</small></button>`).join('')}</div>` : empty('אין כרגע מי שרשאי.ת לצאת.'));
   }
+  $('gExT').textContent = `יצאו היום (${exits.length})`;
+  $('gEx').innerHTML = exits.length ? `<ul class="list exits">${exits.map(e => `<li><bdi dir="ltr" class="tm">${hhmm(e.at)}</bdi><span class="nm"><b>${esc(e.full_name)}</b><small>${esc(e.grade || '')} · ${e.how === 'scan' ? 'בסריקה' : 'בחיפוש'} · ${esc(e.by_name)}</small></span></li>`).join('')}</ul>` : empty('עוד לא נרשמו יציאות היום.');
 }
 
 /* ================= sysadmin ================= */
@@ -488,6 +505,29 @@ const A = {
   async revoke(b) { const r = await ask({ title: 'שלילת חוק יולי', text: 'השלילה נכנסת לתוקף מיד, ומהרגע הזה השער יראה אדום. אי אפשר לבטל שלילה.', label: 'סיבת השלילה (חובה)', ok: 'שלילה', danger: true, need: true }); if (r !== null) await to(b.dataset.pid, 'revoked', r, 'הזכות נשללה'); },
   tab(b) { ui.tab = b.dataset.tab; route(); },
   gpick(b) { ui.gq = b.dataset.name; $('gq').value = ui.gq; gateUpdate(); },
+  gclear() { ui.gq = ''; $('gq').value = ''; gateUpdate(); },
+  async gexit(b) {
+    b.disabled = true;
+    try { await rpc('gate_log_exit', { p_permit: b.dataset.pid, p_how: b.dataset.how }); toast('היציאה נרשמה'); signal(true); }
+    catch (e) { toast(errText(e)); signal(false); }
+    if (b.dataset.how === 'scan') { ui.gq = ''; if ($('gq')) $('gq').value = ''; }
+    gateUpdate();
+  },
+  async gscan(b, facing = 'environment') {
+    const dlg = $('scanDlg'), ctl = new AbortController();
+    $('scanErr').textContent = ''; dlg.showModal();
+    const close = () => { ctl.abort(); dlg.close(); };
+    $('scanClose').onclick = close; dlg.oncancel = e => { e.preventDefault(); close(); };
+    const run = async () => {
+      try {
+        const code = await scanCode($('scanV'), { facing, signal: ctl.signal });
+        if (!code) return;
+        dlg.close(); ui.gq = code; ui.beep = true; if ($('gq')) $('gq').value = code; gateUpdate();
+      } catch (e) { $('scanErr').textContent = e?.name === 'NotAllowedError' ? 'אין הרשאה למצלמה. צריך לאשר גישה למצלמה בדפדפן.' : 'לא הצלחתי לפתוח את המצלמה. אפשר להקליד את המספר שמתחת לברקוד.'; }
+    };
+    $('scanFlip').onclick = () => { ctl.abort(); dlg.close(); setTimeout(() => A.gscan(null, facing === 'environment' ? 'user' : 'environment'), 50); };
+    run();
+  },
   async waMsg(b) { try { await openMessage(b.dataset.pid, b.dataset.parent); } catch (e) { toast(errText(e)); } },
   async saveSettings() {
     const n = parseInt($('sLink').value, 10);
@@ -536,7 +576,7 @@ document.addEventListener('click', e => {
 app.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'f-plan') { clearTimeout(saveTimer); const v = t.value; saveTimer = setTimeout(() => saveDraft({ plan: v }), 700); }
-  if (t.id === 'gq') { ui.gq = t.value; clearTimeout(saveTimer); saveTimer = setTimeout(gateUpdate, 250); }
+  if (t.id === 'gq') { ui.gq = t.value; if (/^\d{10}$/.test(t.value.replace(/[\s-]/g, ''))) ui.beep = true; clearTimeout(saveTimer); saveTimer = setTimeout(gateUpdate, 250); }
   if (t.id === 'pq') { ui.pq = t.value; clearTimeout(saveTimer); saveTimer = setTimeout(async () => { await route(); const el = $('pq'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 400); }
 });
 app.addEventListener('change', async e => {

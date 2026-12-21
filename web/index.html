@@ -32,6 +32,14 @@
   <div class="row"><button class="btn pri" id="dlgOk" type="submit">אישור</button><button class="btn" id="dlgCancel" type="button">ביטול</button></div>
 </form></dialog>
 
+<dialog id="scanDlg" class="scandlg"><div style="padding:16px">
+  <h3>סריקת ברקוד</h3>
+  <div class="scanbox"><video id="scanV" playsinline muted></video><div class="aim" aria-hidden="true"></div></div>
+  <p class="empty" style="padding:6px 0 0">מכוונים את הברקוד שבכרטיס של הלומד.ת אל הקו האדום. כדאי שהלומד.ת יגביר.תגביר את בהירות המסך.</p>
+  <p class="err" id="scanErr"></p>
+  <div class="row"><button class="btn" id="scanFlip" type="button">החלפת מצלמה</button><button class="btn" id="scanClose" type="button">סגירה</button></div>
+</div></dialog>
+
 <dialog id="msgDlg"><div style="padding:20px">
   <h3 id="msgT"></h3>
   <p class="empty" style="padding:0">ההודעה עם הקישור האישי. אפשר לפתוח אותה ישר בוואטסאפ או להעתיק.</p>
