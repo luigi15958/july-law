@@ -64,7 +64,9 @@ async function renderTop() {
     let list = [];
     try { list = await rpc('test_people'); } catch (e) { list = []; }
     const groups = Object.keys(ROLE).filter(k => k !== 'system').map(k => [k, list.filter(p => p.role === k)]).filter(([, l]) => l.length);
-    tb.innerHTML = `<div><span>כניסה בתור</span><select id="actAs" aria-label="כניסה בתור"><option value="">עצמי (${esc(r.full_name)})</option>${groups.map(([k, l]) => `<optgroup label="${esc(ROLE[k])}">${l.map(p => `<option value="${p.id}" ${m && p.id === m.id && m.id !== r.id ? 'selected' : ''}>${esc(p.full_name)}</option>`).join('')}</optgroup>`).join('')}</select>${m && m.id !== r.id ? `<button class="linkbtn" data-act="backToMe">חזרה אליי</button>` : ''}${S.test_mode && S.sim_now ? `<span>· שעון בדיקה: ${fmt(S.sim_now)}</span>` : ''}</div>`;
+    const tests = TEST_ORDER.map(k => list.find(p => p.role === k && isTest(p))).filter(Boolean);
+    const quick = tests.length ? `<div class="quick">${tests.map(p => `<button data-act="actAs" data-id="${p.id}" aria-pressed="${m && p.id === m.id}">${esc(ROLE[p.role])}</button>`).join('')}</div>` : '';
+    tb.innerHTML = `<div><span>כניסה בתור</span><select id="actAs" aria-label="כניסה בתור"><option value="">עצמי (${esc(r.full_name)})</option>${groups.map(([k, l]) => `<optgroup label="${esc(ROLE[k])}">${l.map(p => `<option value="${p.id}" ${m && p.id === m.id && m.id !== r.id ? 'selected' : ''}>${esc(p.full_name)}</option>`).join('')}</optgroup>`).join('')}</select>${m && m.id !== r.id ? `<button class="linkbtn" data-act="backToMe">חזרה אליי</button>` : ''}${S.test_mode && S.sim_now ? `<span>· שעון בדיקה: ${fmt(S.sim_now)}</span>` : ''}</div>${quick}`;
     tb.hidden = false;
   } else tb.hidden = true;
 }
@@ -301,7 +303,18 @@ async function vSys() {
 <div class="row"><button class="btn pri" data-act="saveSettings">שמירה</button></div></div>`)
     + card(`<h3>משתמשים (${people.length})</h3><div class="row" style="margin-top:0"><input type="search" id="pq" class="search" placeholder="חיפוש שם או מייל" value="${esc(ui.pq)}" aria-label="חיפוש משתמשים"><button class="btn pri" data-act="editPerson" data-id="">הוספת משתמש.ת</button></div>
 <ul class="list" style="margin-top:8px;max-height:70vh;overflow-y:auto">${shown.slice(0, 300).map(p => `<li>${face(p, '', 'sm')}<span class="nm"><b>${esc(p.full_name)}${p.active ? '' : ' (לא פעיל.ה)'}</b><small>${esc(ROLE[p.role])}${p.email ? ` · <bdi dir="ltr">${esc(p.email)}</bdi>` : ''}${p.role === 'student' ? ` · כיתה ${esc(p.grade || '?')} · חונך.ת: ${esc(name(p.mentor_id) || 'אין')} · הורים: ${esc(guard.filter(g => g.student_id === p.id).map(g => name(g.parent_id)).join(', ') || 'אין')}` : ''}${p.role === 'parent' && p.phone ? ` · <bdi dir="ltr">${esc(p.phone)}</bdi>` : ''}</small></span><button class="btn" data-act="editPerson" data-id="${p.id}">עריכה</button></li>`).join('')}</ul>`)
-    + `</div>` + importCard() + await logCard(students);
+    + `</div>` + testCard(people) + importCard() + await logCard(students);
+}
+
+/* ---------- אנשי בדיקה ---------- */
+const TEST_ORDER = ['student', 'mentor', 'parent', 'admin', 'gate'];
+const isTest = p => / \(בדיקה\)$/.test(p.full_name);
+function testCard(people) {
+  const t = people.filter(isTest);
+  return card(`<h3>בדיקת כל התהליך</h3>
+<p>אפשר ליצור "אנשי בדיקה": לומד.ת, חונך.ת, הורה, הנהלה ושער. איתם עוברים על כל השלבים בלי לגעת באנשים אמיתיים. בסוף מוחקים אותם, יחד עם הבקשות והיומן שנוצרו להם.</p>
+${t.length ? `<div class="row">${TEST_ORDER.map(r => t.find(p => p.role === r)).filter(Boolean).map(p => `<button class="btn" data-act="actAs" data-id="${p.id}">כניסה בתור ${esc(ROLE[p.role])}</button>`).join('')}</div>
+<div class="row"><button class="btn danger" data-act="delTest">מחיקת אנשי הבדיקה</button></div>` : `<div class="row"><button class="btn pri" data-act="mkTest">יצירת אנשי בדיקה</button></div>`}`);
 }
 
 /* ---------- ייבוא מגיליון ---------- */
@@ -344,7 +357,13 @@ ${p?.role === 'student' ? `<p class="lbl">הורים</p>${mine.map(id => `<div c
 }
 
 /* ================= parent who signed in ================= */
-async function vParentLogin() { app.innerHTML = card(`<h2>שלום ${esc(W.me.full_name)}</h2><p>הורים לא צריכים להתחבר. כשיש בקשה לאישור, מגיע אליך קישור אישי בוואטסאפ.</p>`); }
+async function vParentLogin() {
+  const kids = await rpc('parent_home');
+  const sys = W.real?.role === 'sysadmin';
+  app.innerHTML = card(`<h2>שלום ${esc(W.me.full_name)}</h2><p>הורים לא צריכים להתחבר. כשיש בקשה לאישור, מגיע אליך קישור אישי בוואטסאפ, והאישור נעשה בדף שנפתח מהקישור.</p>`)
+    + card(`<h3>הילדים שלי</h3>${kids.length ? `<ul class="list">${kids.map(k => `<li>${face({ id: k.student_id, full_name: k.student_name }, '', 'sm')}<span class="nm"><b>${esc(k.student_name)}</b><small>כיתה ${esc(k.grade || '?')}</small></span>${chip(k.status || 'none')}${sys && k.status === 'pending_parent' ? `<button class="btn pri" data-act="openParentPage" data-pid="${k.permit_id}">פתיחת דף האישור</button>` : ''}</li>`).join('')}</ul>` : empty('אין ילדים משויכים.')}
+${sys ? '<p class="empty" style="font-size:14px">את כפתור "פתיחת דף האישור" רואה רק מנהל.ת מערכת. ההורה האמיתי.ת מגיע.ה לדף הזה מהקישור בוואטסאפ.</p>' : ''}`);
+}
 
 /* ================= parent link message ================= */
 async function openMessage(pid, parentId) {
@@ -360,6 +379,7 @@ async function openMessage(pid, parentId) {
   $('msgText').textContent = text;
   $('msgWa').hidden = !phone; if (phone) $('msgWa').href = waUrl(pp.phone, text);
   $('msgNoPhone').hidden = !!phone;
+  $('msgOpen').hidden = W.real?.role !== 'sysadmin'; $('msgOpen').href = link;
   $('msgDlg').showModal();
 }
 
@@ -373,6 +393,19 @@ const A = {
   login() { sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: Object.assign({ prompt: 'select_account' }, SCHOOL_DOMAIN ? { hd: SCHOOL_DOMAIN } : {}) } }); },
   async logout() { await sb.auth.signOut(); W = null; boot(); },
   reload() { route(); },
+  async actAs(b) { try { await rpc('set_acting_as', { p_person: b.dataset.id }); } catch (e) { toast(errText(e)); } ui.tab = 'pending'; boot(); },
+  async mkTest() { try { await rpc('create_test_people'); toast('נוצרו אנשי בדיקה'); } catch (e) { toast(errText(e)); } boot(); },
+  async delTest() {
+    const r = await ask({ title: 'מחיקת אנשי הבדיקה', text: 'ימחקו כל אנשי הבדיקה, הבקשות שלהם והרישומים שלהם ביומן. אנשים אמיתיים לא ייפגעו.', ok: 'מחיקה', danger: true });
+    if (r === null) return;
+    try { await rpc('set_acting_as', { p_person: null }); await rpc('delete_test_people'); toast('אנשי הבדיקה נמחקו'); } catch (e) { toast(errText(e)); } boot();
+  },
+  async openParentPage(b) {
+    try {
+      const r = (await rpc('test_parent_link', { p_permit: b.dataset.pid, p_parent: W.me.id }))[0];
+      location.href = new URL('parent.html', location.href).href + '#' + r.token;
+    } catch (e) { toast(errText(e)); }
+  },
   async backToMe() { try { await rpc('set_acting_as', { p_person: null }); } catch (e) { toast(errText(e)); } ui.tab = 'pending'; boot(); },
   async newReq() { try { await rpc('create_permit'); } catch (e) { toast(errText(e)); } await route(); },
   async submit(b) {

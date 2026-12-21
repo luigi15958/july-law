@@ -183,3 +183,6 @@ ul.err{color:#B3261E;margin:4px 0;padding-inline-start:20px}
  .hero{gap:12px}
 }
 @media(max-width:360px){.lock small{display:none}.app h1{font-size:24px}}
+.testbar .quick{display:flex;gap:6px;padding-top:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.testbar .quick button{flex:none;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid #2E2823;background:transparent;color:#2E2823;font-weight:700;font-size:14px;cursor:pointer}
+.testbar .quick button[aria-pressed=true]{background:#2E2823;color:#ECB743}
