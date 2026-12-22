@@ -114,8 +114,17 @@ function reviewHead(s, p, url) {
 function parentRows(s, p) {
   const ps = D.guard.filter(x => x.student_id === s.id).map(x => D.parents.find(pp => pp.id === x.parent_id)).filter(Boolean);
   if (!ps.length) return `<p class="err">אין הורה רשום ללומד.ת הזה. פנו למנהל.ת המערכת.</p>`;
-  return ps.map(pp => `<div class="par"><span><b>${esc(pp.full_name)}</b><br><small>${pp.phone ? `<bdi dir="ltr">${esc(pp.phone)}</bdi>` : 'אין מספר טלפון'}</small></span><button class="btn wa" data-act="waMsg" data-pid="${p.id}" data-parent="${pp.id}">הכנת הודעה בוואטסאפ</button></div>`).join('');
+  const tel = pp => pp.phone ? `<bdi dir="ltr">${esc(pp.phone)}</bdi>` : 'אין מספר טלפון';
+  if (ps.length === 1) {
+    const pp = ps[0];
+    return `<div class="par"><span><b>${esc(pp.full_name)}</b><br><small>${tel(pp)}</small></span><button class="btn wa" data-act="waMsg" data-pid="${p.id}" data-parents="${pp.id}">הכנת הודעה בוואטסאפ</button></div>`;
+  }
+  const anyPhone = ps.some(pp => pp.phone);
+  return `<fieldset class="pars" data-pid="${p.id}"><legend>למי לשלוח?</legend>${ps.map(pp => `<label class="par tick"><input type="checkbox" data-par="${pp.id}" ${pp.phone || !anyPhone ? 'checked' : ''}><span><b>${esc(pp.full_name)}</b><br><small>${tel(pp)}</small></span></label>`).join('')}
+<div class="row"><button class="btn wa" data-act="waMsg" data-pid="${p.id}">${parSendLabel(ps.filter(pp => pp.phone || !anyPhone).length, ps.length)}</button></div>
+<p class="empty" style="font-size:14px;padding:0">מספיק שהורה אחד.ת יאשר.</p></fieldset>`;
 }
+const parSendLabel = (n, all) => n === 0 ? 'בחרו הורה' : n === all && all === 2 ? 'הכנת הודעה לשני ההורים' : n === all ? `הכנת הודעה ל-${n} ההורים` : 'הכנת הודעה להורה שנבחר.ה';
 
 /* ================= student ================= */
 async function vStudent() {
@@ -440,21 +449,32 @@ ${sys ? '<p class="empty" style="font-size:14px">את כפתור "פתיחת ד�
 }
 
 /* ================= parent link message ================= */
-async function openMessage(pid, parentId) {
-  const p = Object.values(D.L).find(x => x.id === pid);
+let msgQueue = [];
+async function openMessage(pid, ids) {
+  msgQueue = ids.map(id => ({ pid, id })); msgQueue.total = ids.length; msgQueue.n = 0;
+  await nextMessage();
+}
+async function nextMessage() {
+  const item = msgQueue.shift(); if (!item) return false;
+  msgQueue.n++;
+  const p = Object.values(D.L).find(x => x.id === item.pid);
   const s = (D.kids || D.students).find(x => x.id === p.student_id);
-  const pp = D.parents.find(x => x.id === parentId);
+  const pp = D.parents.find(x => x.id === item.id);
   const mentor = D.mentors.find(m => m.id === s.mentor_id)?.full_name || 'החונך.ת';
-  const r = (await rpc('create_parent_link', { p_permit: pid, p_parent: parentId }))[0];
+  const r = (await rpc('create_parent_link', { p_permit: item.pid, p_parent: item.id }))[0];
   const link = new URL('parent.html', location.href).href + '#' + r.token;
   const text = parentMessage({ parent: pp.full_name, student: s.full_name, grade: s.grade, days: p.days, mentor, link, until: ddmmyyyy(r.expires_at), st: S });
   const phone = waPhone(pp.phone);
-  $('msgT').textContent = `הודעה ל${pp.full_name}`;
+  const of = msgQueue.total > 1 ? `הודעה ${msgQueue.n} מתוך ${msgQueue.total}: ` : '';
+  $('msgT').textContent = `${of}הודעה ל${pp.full_name}`;
   $('msgText').textContent = text;
   $('msgWa').hidden = !phone; if (phone) $('msgWa').href = waUrl(pp.phone, text);
   $('msgNoPhone').hidden = !!phone;
+  const nx = msgQueue[0] && D.parents.find(x => x.id === msgQueue[0].id);
+  $('msgNext').hidden = !nx; if (nx) $('msgNext').textContent = `הבא: הודעה ל${nx.full_name}`;
   $('msgOpen').hidden = W.real?.role !== 'sysadmin'; $('msgOpen').href = link;
-  $('msgDlg').showModal();
+  if (!$('msgDlg').open) $('msgDlg').showModal();
+  return true;
 }
 
 /* ================= actions ================= */
@@ -530,7 +550,11 @@ const A = {
     $('scanFlip').onclick = () => { ctl.abort(); dlg.close(); setTimeout(() => A.gscan(null, facing === 'environment' ? 'user' : 'environment'), 50); };
     run();
   },
-  async waMsg(b) { try { await openMessage(b.dataset.pid, b.dataset.parent); } catch (e) { toast(errText(e)); } },
+  async waMsg(b) {
+    const ids = b.dataset.parents ? [b.dataset.parents] : [...b.closest('.pars').querySelectorAll('input[data-par]:checked')].map(x => x.dataset.par);
+    if (!ids.length) return toast('צריך לבחור לפחות הורה אחד.ת');
+    try { await openMessage(b.dataset.pid, ids); } catch (e) { toast(errText(e)); }
+  },
   async saveSettings() {
     const n = parseInt($('sLink').value, 10);
     if (!$('sYear').value) return toast('צריך תאריך סוף שנה');
@@ -601,6 +625,11 @@ app.addEventListener('change', async e => {
     try { await rpc('set_checks', { p_permit: p.id, p_checks: checks }); } catch (err) { toast(errText(err)); }
     return route();
   }
+  if (t.dataset.par !== undefined) {
+    const box = t.closest('.pars'), all = box.querySelectorAll('input[data-par]'), n = box.querySelectorAll('input[data-par]:checked').length;
+    const btn = box.querySelector('[data-act=waMsg]'); btn.textContent = parSendLabel(n, all.length); btn.disabled = !n;
+    return;
+  }
   if (t.id === 'logS') { ui.logSid = t.value; return route(); }
   if (t.id === 'impFile' && t.files[0]) { const text = await t.files[0].text(); imp = { text, ...parseImport(text, SCHOOL_DOMAIN) }; return route(); }
 });
@@ -613,8 +642,10 @@ $('msgCopy').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText($('msgText').textContent); toast('ההודעה הועתקה'); }
   catch (e) { toast('לא הצלחנו להעתיק. אפשר לסמן את הטקסט ולהעתיק ידנית'); }
 });
-$('msgClose').addEventListener('click', () => $('msgDlg').close());
-$('msgWa').addEventListener('click', () => setTimeout(() => $('msgDlg').close(), 300));
+$('msgClose').addEventListener('click', () => { msgQueue = []; $('msgDlg').close(); });
+const msgAdvance = async () => { try { if (!(await nextMessage())) $('msgDlg').close(); } catch (e) { toast(errText(e)); $('msgDlg').close(); } };
+$('msgWa').addEventListener('click', () => setTimeout(() => { if (msgQueue.length) msgAdvance(); else $('msgDlg').close(); }, 400));
+$('msgNext').addEventListener('click', msgAdvance);
 
 // person dialog
 $('pBody').addEventListener('click', async e => {
