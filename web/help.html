@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>חוק יולי · מדריך שימוש</title>
+<link rel="icon" href="logo-mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&family=Suez+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+<style>
+main.help{max-width:820px}
+.help .intro p{font-size:18px}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 0;padding:0;list-style:none}
+.toc a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:700;color:var(--anc);text-decoration:none}
+.toc a:hover{border-color:var(--gold)}
+.flow{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px;counter-reset:f}
+.flow li{counter-increment:f;display:flex;gap:12px;align-items:flex-start;background:var(--panel);border-radius:12px;padding:10px 12px}
+.flow li::before{content:counter(f);flex:none;width:30px;height:30px;border-radius:50%;background:var(--anc);color:var(--bg);display:grid;place-items:center;font-weight:800}
+.flow li:nth-child(1)::before{background:#3B803D}.flow li:nth-child(2)::before{background:#2E7DB5}.flow li:nth-child(3)::before{background:#E15E88}.flow li:nth-child(4)::before{background:#695F93}.flow li:nth-child(5)::before{background:#DF5D29}
+.help section.card{scroll-margin-top:12px}
+.help h2{display:flex;align-items:center;gap:10px}
+.help h2 i{flex:none;width:14px;height:34px;border-radius:5px}
+.help ol.howto{padding-inline-start:22px;margin:6px 0 10px}
+.help ol.howto li{margin-bottom:6px}
+.help h3{margin-top:14px;font-size:19px}
+.help ul{padding-inline-start:22px;margin:4px 0 10px}
+.help li{margin-bottom:4px}
+.help .tbl{width:100%;border-collapse:collapse;margin:6px 0 10px;font-size:16px}
+.help .tbl td,.help .tbl th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:start;vertical-align:top}
+.help .tbl th{color:var(--anc)}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:middle;margin-inline-end:4px}
+.top-link{display:inline-block;margin-top:6px;font-size:15px;color:var(--mut)}
+@media print{.toc,.top-link{display:none}.card{box-shadow:none;break-inside:avoid}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="bar">
+    <div class="lock"><img src="logo-mark.png" alt="סמל בית הספר"><div><b>בית הספר הדמוקרטי<br>הוד השרון</b><small>מצוינות מתוך בחירה</small></div></div>
+    <div class="app"><h1>חוק יולי</h1></div>
+  </div>
+</header>
+<main class="help">
+
+<section class="card intro">
+  <h2>מדריך שימוש</h2>
+  <p>חוק יולי מאפשר ללומדות וללומדים בשכבות ז׳, ח׳ וט׳ לצאת מבית הספר לפני סוף היום, בשעות שאין להם שיעורים. זו זכות שמותנית בחובות: נוכחות, מפגשי חונכות והשיעורים שבחרו. אפשר להשהות אותה או לשלול אותה.</p>
+  <p class="lbl">בחרו את התפקיד שלכם:</p>
+  <ul class="toc">
+    <li><a href="#student">לומדות ולומדים</a></li>
+    <li><a href="#mentor">חונכות וחונכים</a></li>
+    <li><a href="#parent">הורים</a></li>
+    <li><a href="#admin">הנהלה</a></li>
+    <li><a href="#gate">שער</a></li>
+    <li><a href="#faq">שאלות ותקלות</a></li>
+  </ul>
+</section>
+
+<section class="card">
+  <h3 style="margin-top:0">איך זה עובד: חמישה שלבים</h3>
+  <ol class="flow">
+    <li><span><b>הלומד.ת ממלא.ת בקשה:</b> מה יעשה.תעשה בזמן היציאה, באילו ימים ובאיזו שעה, ותמונה לזיהוי.</span></li>
+    <li><span><b>החונך.ת משוחח.ת ומאשר.ת</b>, ושולח.ת להורה קישור בוואטסאפ.</span></li>
+    <li><span><b>ההורה מאשר.ת בקישור</b>, בלי להתחבר ובלי סיסמה.</span></li>
+    <li><span><b>ההנהלה נותנת אישור סופי.</b></span></li>
+    <li><span><b>ללומד.ת יש כרטיס חוק יולי</b> בטלפון, עם ברקוד שסורקים בשער.</span></li>
+  </ol>
+  <table class="tbl" style="margin-top:14px">
+    <tr><th>מתי יוצאים</th><td>ימים ראשון, שני, רביעי וחמישי. בשעה <bdi dir="ltr">12:40</bdi> (סוף שיעור 5) או <bdi dir="ltr">13:20</bdi> (סוף שיעור 6).</td></tr>
+    <tr><th>מתי לא</th><td>ביום שלישי אין חוק יולי. ביום שישי אין לימודים.</td></tr>
+    <tr><th>עד מתי</th><td>כל היתר בתוקף עד סוף שנת הלימודים, <bdi dir="ltr">20.6.2027</bdi>.</td></tr>
+  </table>
+  <p>הכתובת של האפליקציה: <a href="./">לחצו כאן לכניסה</a>. כדאי לשמור אותה במסך הבית של הטלפון.</p>
+</section>
+
+<section class="card" id="student">
+  <h2><i style="background:#3B803D"></i>לומדות ולומדים</h2>
+  <h3>כניסה</h3>
+  <ol class="howto">
+    <li>נכנסים לאפליקציה ולוחצים <b>כניסה עם Google</b>.</li>
+    <li>בוחרים את חשבון בית הספר, זה שנגמר ב-<bdi dir="ltr">@hhds.org.il</bdi>. חשבון פרטי לא יעבוד.</li>
+  </ol>
+  <h3>הגשת בקשה</h3>
+  <ol class="howto">
+    <li>לוחצים על הכפתור לפתיחת בקשה.</li>
+    <li>כותבים <b>מה תעשו בזמן היציאה</b>: למשל אימון, חוג, התנדבות או לימוד עצמאי.</li>
+    <li>בוחרים לכל יום אם יוצאים, ובאיזו שעה. אפשר לבחור "בלי יציאה" בחלק מהימים.</li>
+    <li>מעלים <b>תמונה ברורה של הפנים</b>: אפשר לצלם במצלמה או לבחור מהגלריה. בשער משתמשים בה כדי לזהות אתכם.</li>
+    <li>מסמנים שקראתם את חוק יולי, ולוחצים <b>שליחה לחונך.ת</b>.</li>
+  </ol>
+  <p>הטיוטה נשמרת לבד, אז אפשר לסגור ולחזור אחר כך. אם הבקשה חוזרת אליכם לתיקון, תראו למה, תתקנו ותשלחו שוב.</p>
+  <h3>אחרי האישור: כרטיס חוק יולי</h3>
+  <ul>
+    <li>כשכל האישורים מתקבלים, מופיע אצלכם <b>כרטיס חוק יולי</b> עם התמונה, הימים, השעות וברקוד.</li>
+    <li>ביציאה מהשער פותחים את הכרטיס, לוחצים <b>הצגה לשומר.ת במסך מלא</b> ומגבירים את בהירות המסך.</li>
+    <li>השעון בכרטיס זז כל שנייה. כך השומר.ת יודע.ת שזה הכרטיס האמיתי ולא צילום מסך. צילום מסך לא יתקבל.</li>
+    <li>יוצאים רק דרך השער, ורק בימים ובשעות שאושרו.</li>
+  </ul>
+</section>
+
+<section class="card" id="mentor">
+  <h2><i style="background:#2E7DB5"></i>חונכות וחונכים</h2>
+  <p>נכנסים עם חשבון ה-Google של בית הספר. במסך שלכם יש שלושה חלקים: בקשות שממתינות לאישור שלכם, בקשות שממתינות להורה, ורשימת כל החניכים.</p>
+  <h3>אישור בקשה</h3>
+  <ol class="howto">
+    <li>משוחחים עם הלומד.ת על הבקשה.</li>
+    <li>עוברים על רשימת הבדיקה ומסמנים כל סעיף: השיחה, התאמה למערכת, עמידה בחובות, היכרות עם הכללים ואין התנגדות חינוכית.</li>
+    <li>כשכל הסעיפים מסומנים, לוחצים <b>אישור והעברה להורה</b>. אם צריך תיקון, לוחצים <b>החזרה ללומד.ת</b> וכותבים מה לתקן.</li>
+  </ol>
+  <h3>שליחה להורה בוואטסאפ</h3>
+  <ol class="howto">
+    <li>בחלק "ממתינים להורה" לוחצים <b>הכנת הודעה בוואטסאפ</b> ליד שם ההורה.</li>
+    <li>וואטסאפ נפתח עם הודעה מוכנה וקישור אישי. לוחצים שליחה.</li>
+  </ol>
+  <div class="note"><p>הקישור אישי, אפשר להשתמש בו פעם אחת, והוא תקף ל-7 ימים. אם ההורה לא הספיק.ה לאשר, שולחים קישור חדש. מספיק שהורה אחד.ת יאשר.</p></div>
+</section>
+
+<section class="card" id="parent">
+  <h2><i style="background:#E15E88"></i>הורים</h2>
+  <p>לא צריך להתחבר ולא צריך סיסמה.</p>
+  <ol class="howto">
+    <li>החונך.ת של הילד.ה שולח.ת לכם קישור בוואטסאפ. פותחים אותו.</li>
+    <li>בדף רואים את הבקשה: מה הילד.ה יעשה.תעשה בזמן היציאה, הימים והשעות, ושהחונך.ת כבר אישר.ה.</li>
+    <li>כדי לאשר: מסמנים את ההצהרה ולוחצים <b>אישור</b>.</li>
+    <li>אם אתם לא מאשרים כרגע, לוחצים <b>לא מאשר.ת כרגע</b> וכותבים למה. הבקשה תחזור לילד.ה ולחונך.ת.</li>
+  </ol>
+  <div class="note"><p>חשוב לדעת: בזמן היציאה האחריות על הילד.ה היא שלכם. ההיתר בתוקף עד <bdi dir="ltr">20.6.2027</bdi>. אם הקישור לא עובד, בקשו מהחונך.ת קישור חדש.</p></div>
+</section>
+
+<section class="card" id="admin">
+  <h2><i style="background:#695F93"></i>הנהלה</h2>
+  <p>במסך ההנהלה יש ארבע לשוניות:</p>
+  <table class="tbl">
+    <tr><th>ממתינים להנהלה</th><td>בקשות שהחונך.ת וההורה כבר אישרו. לוחצים <b>אישור סופי</b> כדי שההיתר יהיה פעיל, או <b>החזרה ללומד.ת</b>.</td></tr>
+    <tr><th>ממתינים להורה</th><td>בקשות שההורה עוד לא ענה.תה עליהן. אפשר לשלוח קישור שוב. אם ההורה אישר.ה בטלפון, לוחצים <b>ההורה אישר.ה בטלפון</b>.</td></tr>
+    <tr><th>כל ההיתרים</th><td>כל הלומדות והלומדים והמצב שלהם. מכאן אפשר <b>להשהות</b>, <b>לחדש</b> או <b>לשלול</b>.</td></tr>
+    <tr><th>יומן פעולות</th><td>כל שינוי נרשם: מי עשה אותו, מתי ולמה. אי אפשר למחוק רשומות.</td></tr>
+  </table>
+  <ul>
+    <li><b>השהיה:</b> נכנסת לתוקף מיד, ובשער יופיע אדום. אפשר לחדש את ההיתר בהמשך.</li>
+    <li><b>שלילה:</b> נכנסת לתוקף מיד, ואי אפשר לבטל אותה.</li>
+    <li>בהשהיה ובשלילה צריך לכתוב סיבה.</li>
+  </ul>
+</section>
+
+<section class="card" id="gate">
+  <h2><i style="background:#DF5D29"></i>שער</h2>
+  <ol class="howto">
+    <li>נכנסים עם חשבון ה-Google של השער.</li>
+    <li>לוחצים על כפתור <b>הסריקה</b>, ומכוונים את הברקוד שבכרטיס של הלומד.ת אל הקו האדום. בפעם הראשונה הטלפון מבקש רשות להשתמש במצלמה, ולוחצים "אפשר".</li>
+    <li>אם אי אפשר לסרוק, מקלידים בתיבת החיפוש את <b>שם</b> הלומד.ת או את <b>מספר ההיתר</b> (10 הספרות שמתחת לברקוד).</li>
+    <li>בודקים שהפנים תואמות לתמונה.</li>
+    <li>אם מופיע ירוק, לוחצים <b>רישום יציאה</b>. אחר כך לוחצים <b>ניקוי וסריקה הבאה</b>.</li>
+  </ol>
+  <table class="tbl">
+    <tr><th><span class="dot" style="background:#3B803D"></span>ירוק</th><td>מותר לצאת עכשיו.</td></tr>
+    <tr><th><span class="dot" style="background:#C82F29"></span>אדום</th><td>אסור לצאת. על המסך כתוב למה: למשל ההיתר מושהה, היום אין יציאה, או שעוד לא הגיעה השעה.</td></tr>
+  </table>
+  <p>כשתיבת החיפוש ריקה, מופיעה רשימה של מי שמותר לו לצאת עכשיו. למטה יש רשימה של מי שכבר יצא היום.</p>
+  <div class="note"><p>אם האפליקציה לא עובדת בשער, הלומד.ת מראה.ה את כרטיס חוק יולי בטלפון. בודקים שהשעון בכרטיס זז, שהסטטוס ירוק ושהיום והשעה מתאימים.</p></div>
+</section>
+
+<section class="card" id="faq">
+  <h2><i style="background:#ECB743"></i>שאלות ותקלות</h2>
+  <table class="tbl">
+    <tr><th>"החשבון לא רשום"</th><td>נכנסתם עם חשבון פרטי. צריך להתנתק ולהיכנס עם חשבון בית הספר (<bdi dir="ltr">@hhds.org.il</bdi>). אם גם זה לא עובד, פנו למנהל.ת המערכת.</td></tr>
+    <tr><th>התמונה לא עולה</th><td>מצלמים ישר מהאפליקציה בכפתור "צילום במצלמה", או בוחרים תמונה אחרת.</td></tr>
+    <tr><th>הקישור להורה לא עובד</th><td>הקישור תקף 7 ימים ואפשר להשתמש בו רק פעם אחת. החונך.ת שולח.ת קישור חדש.</td></tr>
+    <tr><th>הסריקה בשער לא עובדת</th><td>מגבירים את בהירות המסך של הלומד.ת ומרחיקים את הטלפון קצת. אפשר גם להקליד את השם או את מספר ההיתר.</td></tr>
+    <tr><th>אין אינטרנט</th><td>בודקים את החיבור ומרעננים את הדף. בשער אפשר להסתמך על הכרטיס החי שבטלפון של הלומד.ת.</td></tr>
+    <tr><th>טעות בפרטים</th><td>כיתה, חונך.ת או טלפון של הורה לא נכונים? פנו למנהל.ת המערכת.</td></tr>
+  </table>
+</section>
+
+<p style="text-align:center"><a class="btn pri" href="./">כניסה לאפליקציה</a></p>
+</main>
+<footer>
+  <div class="spec"><i style="background:#3B803D"></i><i style="background:#ECB743"></i><i style="background:#81B7E5"></i><i style="background:#E15E88"></i><i style="background:#7B5B4C"></i><i style="background:#C82F29"></i><i style="background:#2E7DB5"></i><i style="background:#695F93"></i><i style="background:#DF5D29"></i></div>
+  <p>חוק יולי · חינוך מתוך בחירה, אחריות וכבוד הדדי</p>
+</footer>
+</body>
+</html>
